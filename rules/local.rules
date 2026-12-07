@@ -2,16 +2,16 @@
 # Lab: attacker 172.30.0.66 -> victim 172.30.0.10 (both inside $HOME_NET)
 # Our SIDs live in 1000001-1000099 (1,000,000+ is reserved for local rules).
 
-# Rule 1 
+# Rule 1: TCP SYN port scan -> T1046 Network Service Discovery (20+ bare SYNs from one source in 5 s)
 alert tcp any any -> $HOME_NET any (msg:"LOCAL T1046 Possible TCP SYN port scan"; flags:S,12; threshold:type both, track by_src, count 20, seconds 5; classtype:attempted-recon; metadata:mitre_tactic_id TA0007, mitre_technique_id T1046; sid:1000001; rev:1;)
 
-# Rule 2 
+# Rule 2: SSH brute force by connection rate -> T1110 Brute Force (8+ new SSH connections in 60 s)
 alert tcp any any -> $HOME_NET 22 (msg:"LOCAL T1110 Possible SSH brute force"; flags:S,12; threshold:type both, track by_src, count 8, seconds 60; classtype:attempted-admin; metadata:mitre_tactic_id TA0006, mitre_technique_id T1110; sid:1000002; rev:1;)
 
-# Rule 3 
+# Rule 3: ICMP echo flood -> T1498 Network Denial of Service (50+ pings in 5 s)
 alert icmp any any -> $HOME_NET any (msg:"LOCAL T1498 Possible ICMP echo flood"; itype: 08; threshold:type both, track by_src, count 50, seconds 5; classtype:attempted-dos; metadata:mitre_tactic_id TA0040, mitre_technique_id T1498; sid:1000003; rev:1;)
 
-# Rule 4 
+# Rule 4: Nmap XMAS scan -> T1046 (FIN+PSH+URG together never occurs in normal traffic)
 alert tcp any any -> $HOME_NET any (msg:"LOCAL T1046 Nmap XMAS scan"; flags:FPU,12; threshold:type limit, track by_src, count 1, seconds 60; classtype:attempted-recon; metadata:mitre_tactic_id TA0007, mitre_technique_id T1046; sid:1000004; rev:1;)
 
 # Rule 5: SSH brute-force tool fingerprint -> T1110 (catches the slow hydra run that rule 2 missed)

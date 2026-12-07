@@ -23,10 +23,8 @@ EVE = "/var/log/suricata/eve.json"
 SET = "ids_block"
 LOG = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "logs", "response.log")
 
-# ------------------------------------------------------------------ YOUR DECISIONS
-# TODO(you) 1: IPs/networks that must NEVER be blocked, even if they trigger an alert.
-#   Think: what breaks if you block your own laptop? your router? the Docker gateway?
-#   Format: strings like "192.168.18.1" or "10.0.0.0/8".
+# ---------------------------------------------------------------- RESPONSE POLICY
+# Never blocked, even if they trigger an alert (single IPs or CIDR ranges).
 ALLOWLIST = [
     "127.0.0.1",      # localhost
     "192.168.18.1",   # home router - blocking it kills the internet
@@ -34,18 +32,15 @@ ALLOWLIST = [
     "172.30.0.1",     # Docker lab gateway
 ]
 
-# TODO(you) 2: how long a block lasts, in seconds (the "auto-expiry").
-#   Too short = attacker comes back fast. Too long = a false positive locks someone out for ages.
+# How long a block lasts (auto-expiry, enforced by the kernel via the ipset timeout).
 BLOCK_SECONDS = 180   # 3 minutes: long enough to stop the attack, short enough that a false positive heals itself
 
 
 def should_block(alert: dict) -> bool:
     """Decide if one alert is worth an automatic block."""
     sid = alert["signature_id"]   # our rules are 1000001-1000099, ET rules are 2000000+
-    severity = alert["severity"]  # 1 = high, 2 = medium, 3 = low
-    # TODO(you) 3: replace the next line with ONE line: return <condition>
-    #   Only our own tuned rules? Also severity-1 ET rules? Think about false positives:
-    #   the ET rule we saw 7,779 times ("Ethertype unknown") must never block anyone.
+    # Only our own tuned rules may block. Generic ET rules are too noisy for automated
+    # action (e.g. "SURICATA Ethertype unknown" fired 7,779 times in the lab).
     return 1000001 <= sid <= 1000099   # only our own tuned rules can block
 # ---------------------------------------------------------------------------------
 
