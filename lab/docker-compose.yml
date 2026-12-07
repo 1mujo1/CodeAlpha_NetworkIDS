@@ -1,0 +1,21 @@
+# Isolated attack lab: Suricata sniffs the br-idslab bridge between these two containers.
+name: idslab
+networks:
+  lab:
+    driver: bridge
+    driver_opts:
+      com.docker.network.bridge.name: br-idslab   # fixed name so suricata.yaml can reference it
+    ipam:
+      config:
+        - subnet: 172.30.0.0/24
+services:
+  victim:                       # "server" we defend: SSH (weak password) + a web page
+    build: ./victim
+    container_name: victim
+    networks: { lab: { ipv4_address: 172.30.0.10 } }
+  attacker:                     # Alpine box with nmap, hydra, ping
+    build: ./attacker
+    container_name: attacker
+    command: sleep infinity
+    cap_add: [NET_RAW, NET_ADMIN]
+    networks: { lab: { ipv4_address: 172.30.0.66 } }
